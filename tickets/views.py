@@ -137,8 +137,10 @@ def manage_ticket(request, pk):  # Update (assign / urgency / status / remarks)
 
     urgency_form = (UrgencyForm(request.POST) if action == 'urgency'
                     else UrgencyForm(initial={'urgency': ticket.urgency}))
-    assign_form, advance_form, remark_form = (
-        bound(AssignTeamForm, 'assign'), bound(AdvanceStatusForm, 'advance'), bound(RemarkForm, 'remark'))
+    assign_form = bound(AssignTeamForm, 'assign')
+    advance_form = (AdvanceStatusForm(request.POST, ticket=ticket) if action == 'advance'
+                    else AdvanceStatusForm(ticket=ticket))
+    remark_form = bound(RemarkForm, 'remark')
 
     if request.method == 'POST':
         forms_by_action = {'urgency': urgency_form, 'assign': assign_form,

@@ -58,9 +58,17 @@
     <div class="card shadow-sm mb-3"><div class="card-header bg-white fw-semibold">Advance Status to {{ ticket.next_status }}</div><div class="card-body">
         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="advance">
             {% if ticket.next_status == 'Resolved' %}
-                <div class="mb-2"><label class="form-label">Resolution summary *</label>{{ advance_form.resolution_summary }}</div>
+                <div class="mb-2">
+                    <label class="form-label">Resolution summary *</label>
+                    {{ advance_form.resolution_summary }}
+                    {% for e in advance_form.resolution_summary.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                </div>
             {% endif %}
-            <div class="mb-2"><label class="form-label">Note for the status log</label>{{ advance_form.remarks }}</div>
+            <div class="mb-2">
+                <label class="form-label">Note for the status log</label>
+                {{ advance_form.remarks }}
+                {% for e in advance_form.remarks.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
             <button class="btn btn-success">Move to {{ ticket.next_status }}</button>
         </form>
     </div></div>

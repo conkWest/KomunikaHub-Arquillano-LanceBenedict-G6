@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
-from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 
 from tickets.models import IncidentTicket, TicketRemark
@@ -23,7 +23,7 @@ def role_redirect_view(request):
 @login_required
 def staff_dashboard(request):
     if request.user.role != 'staff':
-        return HttpResponseForbidden("Access Denied: Barangay Staff only.")
+        raise PermissionDenied("Access Denied: Barangay Staff only.")
     tickets = IncidentTicket.objects.all()
     counts = _status_counts(tickets)
     urgency = {u: 0 for u, _ in IncidentTicket.URGENCY_CHOICES}
@@ -42,7 +42,7 @@ def staff_dashboard(request):
 @login_required
 def resident_dashboard(request):
     if request.user.role != 'resident':
-        return HttpResponseForbidden("Access Denied: Residents only.")
+        raise PermissionDenied("Access Denied: Residents only.")
     mine = IncidentTicket.objects.filter(reporter=request.user)
     counts = _status_counts(mine)
     recent = mine.select_related('category', 'zone')[:5]

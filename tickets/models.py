@@ -14,6 +14,8 @@ from django.db.models import Q
 MAX_PHOTOS = 3                      # BR-23
 MAX_PHOTO_BYTES = 5 * 1024 * 1024   # BR-23 (5,242,880 bytes)
 MAX_OPEN_TICKETS = 5                # BR-21
+MIN_TITLE = 5                       # BR-20
+MIN_LOCATION = 5                    # BR-20
 MIN_DESCRIPTION = 20                # BR-20
 ALLOWED_PHOTO_TYPES = {             # BR-23
     '.jpg': 'image/jpeg',
@@ -89,9 +91,9 @@ class IncidentTicket(models.Model):
                                  related_name='reported_tickets')
     category = models.ForeignKey(IncidentCategory, on_delete=models.PROTECT, related_name='tickets')
     zone = models.ForeignKey(Zone, on_delete=models.PROTECT, related_name='tickets')
-    title = models.CharField(max_length=120)
+    title = models.CharField(max_length=120, validators=[MinLengthValidator(MIN_TITLE)])  # BR-20
     description = models.TextField(validators=[MinLengthValidator(MIN_DESCRIPTION)])  # BR-20
-    location_details = models.CharField(max_length=200)
+    location_details = models.CharField(max_length=200, validators=[MinLengthValidator(MIN_LOCATION)])  # BR-20
     urgency = models.CharField(max_length=10, choices=URGENCY_CHOICES, default=MEDIUM)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=PENDING)
     resolution_summary = models.TextField(blank=True)

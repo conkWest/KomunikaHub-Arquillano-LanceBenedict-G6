@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .models import (ALLOWED_PHOTO_TYPES, MAX_OPEN_TICKETS, MAX_PHOTOS, FieldTeam,
+from .models import (ALLOWED_PHOTO_TYPES, MAX_OPEN_TICKETS, MAX_PHOTO_BYTES, MAX_PHOTOS, FieldTeam,
                      IncidentTicket, TicketAssignment, TicketAttachment, TicketRemark,
                      TicketStatusLog)
 
@@ -27,12 +27,16 @@ def _lock(ticket):
 
 
 def add_photos(ticket, files):
-    """Save validated photo uploads. Re-checks the limit (BR-23) inside the transaction."""
+    """Save validated photo uploads. Re-checks limits/types (BR-23) inside the transaction."""
     existing = ticket.attachments.count()
     if existing + len(files) > MAX_PHOTOS:
         raise ValidationError(f"A ticket can have at most {MAX_PHOTOS} photos.")
     for f in files:
         ext = os.path.splitext(f.name)[1].lower()
+        if ext not in ALLOWED_PHOTO_TYPES:
+            raise ValidationError(f"'{f.name}' is not allowed. Use JPEG, PNG or WebP photos.")
+        if f.size <= 0 or f.size > MAX_PHOTO_BYTES:
+            raise ValidationError(f"'{f.name}' must be between 1 byte and 5 MB.")
         TicketAttachment.objects.create(
             ticket=ticket, image=f, file_name=f.name[:255],
             mime_type=ALLOWED_PHOTO_TYPES[ext], file_size_bytes=f.size,
