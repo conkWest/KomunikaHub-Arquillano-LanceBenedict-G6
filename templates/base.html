@@ -25,7 +25,12 @@
                             <li class="nav-item"><a class="nav-link" href="{% url 'ticket_create' %}">Report an Incident</a></li>
                         {% endif %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}">My Profile ({{ user.username }})</a></li>
-                        <li class="nav-item"><a class="nav-link text-warning" href="{% url 'logout' %}">Logout</a></li>
+                        <li class="nav-item">
+                            <form method="post" action="{% url 'logout' %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="nav-link btn btn-link text-warning border-0">Logout</button>
+                            </form>
+                        </li>
                     {% else %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Register</a></li>
