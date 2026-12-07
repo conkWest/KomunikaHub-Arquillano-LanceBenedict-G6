@@ -2,9 +2,13 @@ import os
 
 from django import forms
 from django.db.models import Q
+from PIL import Image, UnidentifiedImageError
 
-from .models import (ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS, FieldTeam, IncidentCategory,
-                     IncidentTicket, TicketRemark, Zone)
+from .models import (ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS, MIN_DESCRIPTION,
+                     MIN_LOCATION, MIN_TITLE, FieldTeam, IncidentCategory, IncidentTicket,
+                     TicketRemark, Zone)
+
+ALLOWED_PIL_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 
 
 class BootstrapMixin:
@@ -45,7 +49,7 @@ class TicketForm(BootstrapMixin, forms.ModelForm):
         fields = ['title', 'category', 'zone', 'location_details', 'description']
         widgets = {'description': forms.Textarea(attrs={'rows': 5})}
         help_texts = {
-            'location_details': 'Street, block or landmark inside the selected zone.',
+            'location_details': 'Street, block or landmark inside the selected zone (at least 5 characters).',
             'description': 'At least 20 characters. Describe what happened and how urgent it feels.',
         }
 
@@ -78,18 +82,35 @@ class TicketForm(BootstrapMixin, forms.ModelForm):
                 raise forms.ValidationError(f"'{f.name}' is larger than 5 MB.")
             if f.size == 0:
                 raise forms.ValidationError(f"'{f.name}' is empty.")
+            # Verify actual image binary content (not just file extension) - BR-23 hardening
+            try:
+                with Image.open(f) as img:
+                    fmt = img.format
+                    img.verify()
+            except (UnidentifiedImageError, OSError):
+                raise forms.ValidationError(f"'{f.name}' is not a valid image file.")
+            finally:
+                f.seek(0)
+            if fmt not in ALLOWED_PIL_FORMATS:
+                raise forms.ValidationError(f"'{f.name}' content must be JPEG, PNG or WebP.")
         return files
 
     def clean_title(self):
-        title = self.cleaned_data['title'].strip()
-        if len(title) < 5:
-            raise forms.ValidationError("Please enter a title of at least 5 characters.")
+        title = (self.cleaned_data.get('title') or '').strip()
+        if len(title) < MIN_TITLE:
+            raise forms.ValidationError(f"Please enter a title of at least {MIN_TITLE} characters.")
         return title
 
+    def clean_location_details(self):
+        location = (self.cleaned_data.get('location_details') or '').strip()
+        if len(location) < MIN_LOCATION:
+            raise forms.ValidationError(f"Please enter location details of at least {MIN_LOCATION} characters.")
+        return location
+
     def clean_description(self):
-        text = self.cleaned_data['description'].strip()
-        if len(text) < 20:
-            raise forms.ValidationError("The description must be at least 20 characters long.")
+        text = (self.cleaned_data.get('description') or '').strip()
+        if len(text) < MIN_DESCRIPTION:
+            raise forms.ValidationError(f"The description must be at least {MIN_DESCRIPTION} characters long.")
         return text
 
 
@@ -132,9 +153,23 @@ class AdvanceStatusForm(BootstrapMixin, forms.Form):
         help_text='Required only when moving the ticket to Resolved.')
     remarks = forms.CharField(required=False, max_length=500, label='Note for the status log')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, ticket=None, **kwargs):
+        self.ticket = ticket
         super().__init__(*args, **kwargs)
         self._style()
+
+    def clean_resolution_summary(self):
+        return (self.cleaned_data.get('resolution_summary') or '').strip()
+
+    def clean_remarks(self):
+        return (self.cleaned_data.get('remarks') or '').strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.ticket and self.ticket.next_status == IncidentTicket.RESOLVED:
+            if not cleaned.get('resolution_summary'):  # BR-28
+                self.add_error('resolution_summary', "A resolution summary is required to resolve a ticket.")
+        return cleaned
 
 
 class RemarkForm(BootstrapMixin, forms.ModelForm):
@@ -149,7 +184,7 @@ class RemarkForm(BootstrapMixin, forms.ModelForm):
         self._style()
 
     def clean_remark_text(self):
-        text = self.cleaned_data['remark_text'].strip()
+        text = (self.cleaned_data.get('remark_text') or '').strip()
         if not text:
             raise forms.ValidationError("A remark cannot be empty.")
         return text

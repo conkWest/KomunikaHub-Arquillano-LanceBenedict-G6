@@ -1,8 +1,12 @@
-from django.shortcuts import render, redirect
+from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from .forms import RegisterForm, ProfileUpdateForm
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .forms import ProfileUpdateForm, RegisterForm
+
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -19,24 +23,36 @@ def register_view(request):
         form = RegisterForm()
     return render(request, 'accounts/register.html', {'form': form})
 
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('role_redirect')
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        user = authenticate(request, username=username, password=password)
-        if user is not None:
-            login(request, user)
-            return redirect('role_redirect')
+        username = (request.POST.get('username') or '').strip()
+        password = request.POST.get('password') or ''
+        if not username or not password:
+            messages.error(request, "Please enter both your username and password.")
         else:
+            user = authenticate(request, username=username, password=password)
+            if user is not None:
+                login(request, user)
+                messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+                next_url = request.POST.get('next') or request.GET.get('next')
+                if next_url and url_has_allowed_host_and_scheme(
+                    next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+                ):
+                    return redirect(next_url)
+                return redirect('role_redirect')
             messages.error(request, "Invalid username or password.")
     return render(request, 'accounts/login.html')
 
+
+@require_POST
 def logout_view(request):
     logout(request)
     messages.info(request, "You have been logged out.")
     return redirect('login')
+
 
 @login_required
 def profile_view(request):
@@ -47,6 +63,7 @@ def profile_view(request):
             form.save()
             messages.success(request, "Profile updated successfully!")
             return redirect('profile')
+        messages.error(request, "Please correct the errors below.")
     else:
         form = ProfileUpdateForm(instance=request.user)
     return render(request, 'accounts/profile.html', {'form': form})

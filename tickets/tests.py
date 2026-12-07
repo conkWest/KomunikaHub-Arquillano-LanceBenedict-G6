@@ -289,3 +289,96 @@ class WorkflowTests(TicketBase):
         self.assertEqual(TicketRemark.objects.count(), 0)
         r = self.client.post(url, {'action': 'advance', 'resolution_summary': ''}, follow=True)
         self.assertContains(r, 'resolution summary is required')
+
+
+class HardeningTests(TicketBase):
+    def test_all_core_views_require_login(self):
+        t = self.make_ticket()
+        services.add_photos(t, [png('a.png')])
+        photo = t.attachments.get()
+        remark = services.add_remark(t, self.staff, 'Staff note', 'Internal')
+        protected = [
+            ('get', reverse('my_tickets')),
+            ('get', reverse('ticket_create')),
+            ('get', reverse('ticket_detail', args=[t.pk])),
+            ('get', reverse('ticket_edit', args=[t.pk])),
+            ('post', reverse('attachment_delete', args=[photo.pk])),
+            ('get', reverse('dispatch_list')),
+            ('get', reverse('manage_ticket', args=[t.pk])),
+            ('post', reverse('remark_delete', args=[remark.pk])),
+        ]
+        for method, url in protected:
+            r = getattr(self.client, method)(url)
+            self.assertEqual(r.status_code, 302, f'{method.upper()} {url} should redirect anonymous users')
+            self.assertIn(reverse('login'), r['Location'])
+
+    def test_spoofed_photo_content_rejected(self):
+        self.client.login(username='res1', password='pass12345')
+        fake = SimpleUploadedFile('fake.jpg', b'this is not a real jpeg image', content_type='image/jpeg')
+        r = self.client.post(reverse('ticket_create'), {**self.payload(), 'photos': [fake]})
+        self.assertEqual(IncidentTicket.objects.count(), 0)
+        self.assertContains(r, 'not a valid image')
+
+    def test_whitespace_only_title_and_location_rejected(self):
+        self.client.login(username='res1', password='pass12345')
+        r = self.client.post(reverse('ticket_create'), self.payload(title='     ', location_details='     '))
+        self.assertEqual(IncidentTicket.objects.count(), 0)
+        self.assertEqual(r.status_code, 200)
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=['testserver'])
+    def test_invalid_ticket_id_and_url_return_custom_404(self):
+        self.client.login(username='res1', password='pass12345')
+        r1 = self.client.get(reverse('ticket_detail', args=[999999]))
+        self.assertEqual(r1.status_code, 404)
+        self.assertContains(r1, 'Page Not Found', status_code=404)
+        r2 = self.client.get('/this-route-does-not-exist/')
+        self.assertEqual(r2.status_code, 404)
+        self.assertContains(r2, 'Page Not Found', status_code=404)
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=['testserver'])
+    def test_wrong_role_renders_custom_403(self):
+        self.client.login(username='res1', password='pass12345')
+        r = self.client.get(reverse('dispatch_list'))
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, 'Access Denied', status_code=403)
+
+    def test_delete_endpoints_reject_get(self):
+        t = self.make_ticket()
+        services.add_photos(t, [png('a.png')])
+        photo = t.attachments.get()
+        remark = services.add_remark(t, self.staff, 'Note', 'Public')
+        self.client.login(username='res1', password='pass12345')
+        self.assertEqual(self.client.get(reverse('attachment_delete', args=[photo.pk])).status_code, 405)
+        self.client.logout()
+        self.client.login(username='staff1', password='pass12345')
+        self.assertEqual(self.client.get(reverse('remark_delete', args=[remark.pk])).status_code, 405)
+        self.assertEqual(t.attachments.count(), 1)
+        self.assertEqual(TicketRemark.objects.count(), 1)
+
+    def test_staff_cannot_delete_another_staff_remark(self):
+        staff2 = User.objects.create_user('staff2', 's2@x.com', 'pass12345', role='staff')
+        t = self.make_ticket()
+        remark = services.add_remark(t, self.staff, 'Original staff note', 'Internal')
+        self.client.login(username='staff2', password='pass12345')
+        r = self.client.post(reverse('remark_delete', args=[remark.pk]), follow=True)
+        self.assertContains(r, 'only delete remarks you wrote')
+        self.assertTrue(TicketRemark.objects.filter(pk=remark.pk).exists())
+        self.assertEqual(staff2.role, 'staff')
+
+    def test_inactive_category_and_zone_rejected(self):
+        inactive_cat = IncidentCategory.objects.create(name='Archived Cat', is_active=False)
+        inactive_zone = Zone.objects.create(code='Z-99', name='Old Zone', is_active=False)
+        self.client.login(username='res1', password='pass12345')
+        r1 = self.client.post(reverse('ticket_create'), self.payload(category=inactive_cat.pk))
+        self.assertEqual(IncidentTicket.objects.count(), 0)
+        self.assertContains(r1, 'not one of the available choices')
+        r2 = self.client.post(reverse('ticket_create'), self.payload(zone=inactive_zone.pk))
+        self.assertEqual(IncidentTicket.objects.count(), 0)
+        self.assertContains(r2, 'not one of the available choices')
+
+    def test_invalid_filter_params_do_not_crash(self):
+        self.make_ticket()
+        self.client.login(username='staff1', password='pass12345')
+        r = self.client.get(reverse('dispatch_list'), {'zone': 'not-an-id', 'status': 'INVALID', 'page': 'abc'})
+        self.assertEqual(r.status_code, 200)
+
