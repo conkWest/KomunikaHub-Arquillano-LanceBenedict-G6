@@ -1,9 +1,11 @@
 # Secrets and local config
 .env
 
-# Uploaded files and local databases
+# Uploaded files, collected static files, and local databases
 media/
 media_test/
+media_test_accounts/
+staticfiles/
 db.sqlite3
 
 # Python
