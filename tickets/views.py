@@ -35,9 +35,8 @@ def _filter(qs, form):
     return qs
 
 
-# ---------------------------------------------------------------- resident
 @resident_required
-def my_tickets(request):  # Read (list) - BR-24: own tickets only
+def my_tickets(request):  # BR-24: own tickets only
     filter_form = TicketFilterForm(request.GET or None)
     qs = IncidentTicket.objects.filter(reporter=request.user).select_related('category', 'zone')
     qs = _filter(qs, filter_form)
@@ -49,7 +48,7 @@ def my_tickets(request):  # Read (list) - BR-24: own tickets only
 
 
 @resident_required
-def ticket_create(request):  # Create
+def ticket_create(request):
     form = TicketForm(*_post_args(request))
     if request.method == 'POST':
         if form.is_valid():
@@ -67,7 +66,7 @@ def ticket_create(request):  # Create
 
 
 @resident_required
-def ticket_detail(request, pk):  # Read (detail) - BR-24, BR-33
+def ticket_detail(request, pk):  # BR-24, BR-33
     ticket = get_object_or_404(
         IncidentTicket.objects.select_related('category', 'zone'), pk=pk, reporter=request.user)
     return render(request, 'tickets/ticket_detail.html', {
@@ -80,7 +79,7 @@ def ticket_detail(request, pk):  # Read (detail) - BR-24, BR-33
 
 
 @resident_required
-def ticket_edit(request, pk):  # Update - BR-25
+def ticket_edit(request, pk):  # BR-25
     ticket = get_object_or_404(IncidentTicket, pk=pk, reporter=request.user)
     if not ticket.resident_can_edit:
         messages.error(request, "This ticket can no longer be edited because it is already being handled.")
@@ -103,7 +102,7 @@ def ticket_edit(request, pk):  # Update - BR-25
 
 @resident_required
 @require_POST
-def attachment_delete(request, pk):  # Delete (photo) - BR-25
+def attachment_delete(request, pk):  # BR-25
     attachment = get_object_or_404(TicketAttachment, pk=pk, ticket__reporter=request.user)
     ticket_pk = attachment.ticket_id
     try:
@@ -115,9 +114,8 @@ def attachment_delete(request, pk):  # Delete (photo) - BR-25
     return redirect('ticket_edit', pk=ticket_pk)
 
 
-# ------------------------------------------------------------------- staff
 @staff_required
-def dispatch_list(request):  # Read (all tickets) - F-09/F-10
+def dispatch_list(request):  # F-09/F-10
     filter_form = TicketFilterForm(request.GET or None)
     qs = IncidentTicket.objects.select_related('category', 'zone', 'reporter')
     qs = _filter(qs, filter_form)
@@ -129,7 +127,7 @@ def dispatch_list(request):  # Read (all tickets) - F-09/F-10
 
 
 @staff_required
-def manage_ticket(request, pk):  # Update (assign / urgency / status / remarks)
+def manage_ticket(request, pk):
     ticket = get_object_or_404(
         IncidentTicket.objects.select_related('category', 'zone', 'reporter'), pk=pk)
     action = request.POST.get('action') if request.method == 'POST' else None
@@ -185,7 +183,7 @@ def manage_ticket(request, pk):  # Update (assign / urgency / status / remarks)
 
 @staff_required
 @require_POST
-def remark_delete(request, pk):  # Delete (remark)
+def remark_delete(request, pk):
     remark = get_object_or_404(TicketRemark, pk=pk)
     ticket_pk = remark.ticket_id
     try:

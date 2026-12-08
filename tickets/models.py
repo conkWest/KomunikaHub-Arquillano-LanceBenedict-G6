@@ -33,9 +33,7 @@ def _check(condition, name):
         return models.CheckConstraint(check=condition, name=name)
 
 
-# --------------------------------------------------------------------------
-# Reference data (F-12, BR-35): deactivated, never deleted
-# --------------------------------------------------------------------------
+# Reference data (F-12, BR-35): deactivated rather than deleted.
 class Zone(models.Model):
     code = models.CharField(max_length=10, unique=True)
     name = models.CharField(max_length=80)
@@ -75,9 +73,7 @@ class FieldTeam(models.Model):
         return self.name
 
 
-# --------------------------------------------------------------------------
-# Incident ticket (F-08, F-09, F-10)
-# --------------------------------------------------------------------------
+# Incident ticket workflow models (F-08 to F-10).
 class IncidentTicket(models.Model):
     PENDING, IN_PROGRESS, RESOLVED = 'Pending', 'In Progress', 'Resolved'
     STATUS_CHOICES = [(s, s) for s in (PENDING, IN_PROGRESS, RESOLVED)]
@@ -118,7 +114,6 @@ class IncidentTicket(models.Model):
     def __str__(self):
         return f"{self.ticket_no} - {self.title}"
 
-    # -- helpers ----------------------------------------------------------
     @property
     def is_closed(self):  # BR-34
         return self.status == self.RESOLVED

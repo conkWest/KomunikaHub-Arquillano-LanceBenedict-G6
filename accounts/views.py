@@ -56,7 +56,7 @@ def logout_view(request):
 
 @login_required
 def profile_view(request):
-    # request.user ensures users can ONLY view and edit their own profile
+    # Scope edits to request.user so users can only view and update their own profile.
     if request.method == 'POST':
         form = ProfileUpdateForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
