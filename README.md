@@ -4,7 +4,7 @@ Django + PostgreSQL (Supabase) web portal for barangay and HOA communities.
 CSIT327 / IT317 - G6, Cebu Institute of Technology University.
 
 ## Deployment
-- **Live Deployment Link:** *(update with your Render URL, e.g. `https://komunikahub.onrender.com`, once provisioned)*
+- **Live Deployment Link:** https://komunikahub-arquillano-lancebenedict-g6.onrender.com
 - **GitHub Repository:** https://github.com/conkWest/KomunikaHub-Arquillano-LanceBenedict-G6
 - **Hosting:** Render (Web Service deployed from `main` using `gunicorn` and WhiteNoise)
 - **Database:** Supabase PostgreSQL (Session Pooler, port `5432`, SSL required)
