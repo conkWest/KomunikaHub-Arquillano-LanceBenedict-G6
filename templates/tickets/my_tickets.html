@@ -1,33 +1,49 @@
 {% extends 'base.html' %}
+{% block title %}My Incident Tickets | KomunikaHub{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="kh-page-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
     <div>
-        <h3 class="mb-0">My Incident Tickets</h3>
-        <small class="text-muted">{{ open_count }} of 5 open ticket slots in use</small>
+        <h1 class="kh-page-title">My Incident Tickets</h1>
+        <p class="kh-muted small kh-num mb-0">{{ open_count }} of 5 open ticket slots in use</p>
     </div>
-    <a href="{% url 'ticket_create' %}" class="btn btn-primary">+ Report an Incident</a>
+    <a href="{% url 'ticket_create' %}" class="btn btn-primary">Report an Incident</a>
 </div>
+
 {% url 'my_tickets' as reset_url %}
 {% include 'tickets/_filters.html' with fields='q,status' %}
-<div class="card shadow-sm">
+
+<div class="card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr>
-                <th>Ticket</th><th>Title</th><th>Category</th><th>Zone</th><th>Status</th><th>Filed</th><th></th>
-            </tr></thead>
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Ticket</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Zone</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Filed</th>
+                    <th scope="col" class="text-end">Action</th>
+                </tr>
+            </thead>
             <tbody>
             {% for t in page %}
                 <tr>
-                    <td class="fw-semibold">{{ t.ticket_no }}</td>
+                    <td class="fw-semibold kh-num text-nowrap">{{ t.ticket_no }}</td>
                     <td>{{ t.title }}</td>
                     <td>{{ t.category.name }}</td>
-                    <td>{{ t.zone.code }}</td>
+                    <td class="kh-num text-nowrap">{{ t.zone.code }}</td>
                     <td>{% include 'tickets/_badges.html' with kind='status' value=t.status %}</td>
-                    <td>{{ t.created_at|date:"M d, Y" }}</td>
+                    <td class="kh-num text-nowrap">{{ t.created_at|date:"M d, Y" }}</td>
                     <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'ticket_detail' t.pk %}">View</a></td>
                 </tr>
             {% empty %}
-                <tr><td colspan="7" class="text-center text-muted py-4">You have not filed any tickets yet.</td></tr>
+                <tr>
+                    <td colspan="7" class="text-center kh-muted py-4">
+                        No tickets match your current view. Use "Report an Incident" to submit a new report.
+                    </td>
+                </tr>
             {% endfor %}
             </tbody>
         </table>
