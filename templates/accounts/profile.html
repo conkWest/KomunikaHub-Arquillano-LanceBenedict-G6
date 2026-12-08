@@ -1,38 +1,46 @@
 {% extends 'base.html' %}
+{% block title %}My Profile | KomunikaHub{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-7">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">My Profile</h4>
-                <span class="badge bg-secondary">{{ user.get_role_display }}</span>
+    <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h1 class="kh-page-title">My Profile</h1>
+                <span class="kh-badge kh-badge-pending">{{ user.get_role_display }}</span>
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 <div class="text-center mb-4">
                     {% if user.profile_photo %}
-                        <img src="{{ user.profile_photo.url }}" alt="Profile Photo" class="rounded-circle border" style="width: 120px; height: 120px; object-fit: cover;">
+                        <img src="{{ user.profile_photo.url }}" alt="Profile photo of {{ user.get_full_name|default:user.username }}" class="kh-avatar" width="120" height="120">
                     {% else %}
-                        <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px; font-size: 2rem;">
+                        <div class="kh-avatar-fallback" aria-hidden="true">
                             {{ user.username|first|upper }}
                         </div>
                     {% endif %}
-                    <h5 class="mt-2 mb-0">{{ user.get_full_name|default:user.username }}</h5>
-                    <small class="text-muted">@{{ user.username }} &bull; {{ user.email }}</small>
+                    <h2 class="kh-section-title mt-3">{{ user.get_full_name|default:user.username }}</h2>
+                    <p class="kh-muted small mb-0">@{{ user.username }} &middot; {{ user.email }}</p>
                 </div>
 
-                <form method="post" enctype="multipart/form-data">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
                     {% for field in form %}
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">{{ field.label }}</label>
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                             {{ field }}
+                            {% if field.help_text %}
+                                <small class="kh-help-text">{{ field.help_text }}</small>
+                            {% endif %}
                             {% for error in field.errors %}
-                                <div class="text-danger small">{{ error }}</div>
+                                <div class="kh-field-error" role="alert">{{ error }}</div>
                             {% endfor %}
                         </div>
                     {% endfor %}
-                    <button type="submit" class="btn btn-success w-100">Update Profile</button>
+                    <button type="submit" class="btn btn-success w-100">Save profile changes</button>
                 </form>
             </div>
         </div>

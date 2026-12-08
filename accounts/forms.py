@@ -30,8 +30,19 @@ class RegisterForm(UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        autocomplete_map = {
+            'username': 'username',
+            'email': 'email',
+            'first_name': 'given-name',
+            'last_name': 'family-name',
+            'contact_number': 'tel',
+            'password1': 'new-password',
+            'password2': 'new-password',
+        }
+        for name, field in self.fields.items():
             field.widget.attrs.setdefault('class', 'form-control')
+            if name in autocomplete_map:
+                field.widget.attrs.setdefault('autocomplete', autocomplete_map[name])
 
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip().lower()
@@ -60,8 +71,17 @@ class ProfileUpdateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        autocomplete_map = {
+            'first_name': 'given-name',
+            'last_name': 'family-name',
+            'email': 'email',
+            'contact_number': 'tel',
+        }
+        for name, field in self.fields.items():
             field.widget.attrs.setdefault('class', 'form-control')
+            if name in autocomplete_map:
+                field.widget.attrs.setdefault('autocomplete', autocomplete_map[name])
+        self.fields['profile_photo'].widget.attrs.setdefault('accept', '.jpg,.jpeg,.png,.webp')
 
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip().lower()

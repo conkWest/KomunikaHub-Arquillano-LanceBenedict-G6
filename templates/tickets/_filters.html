@@ -1,11 +1,16 @@
-<form method="get" class="row g-2 mb-3">
-    {% for field in filter_form %}
-        {% if field.name in fields %}
-        <div class="col-6 col-md">{{ field }}</div>
-        {% endif %}
-    {% endfor %}
-    <div class="col-12 col-md-auto d-flex gap-2">
-        <button class="btn btn-outline-primary" type="submit">Filter</button>
-        <a class="btn btn-outline-secondary" href="{{ reset_url }}">Reset</a>
+<form method="get" class="kh-filter-bar" aria-label="Filter tickets">
+    <div class="row g-2 align-items-end">
+        {% for field in filter_form %}
+            {% if field.name in fields %}
+            <div class="col-12 col-sm-6 col-md-4 col-lg">
+                <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endif %}
+        {% endfor %}
+        <div class="col-12 col-sm-6 col-md-4 col-lg-auto d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1 flex-lg-grow-0" type="submit">Filter</button>
+            <a class="btn btn-outline-secondary flex-grow-1 flex-lg-grow-0" href="{{ reset_url }}">Reset</a>
+        </div>
     </div>
 </form>

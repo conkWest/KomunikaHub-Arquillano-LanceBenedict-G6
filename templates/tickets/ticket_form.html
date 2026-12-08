@@ -1,37 +1,47 @@
 {% extends 'base.html' %}
+{% block title %}{% if mode == 'edit' %}Edit Ticket {{ ticket.ticket_no }}{% else %}Report an Incident{% endif %} | KomunikaHub{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-8">
-<div class="card shadow-sm">
-    <div class="card-header bg-white">
-        <h4 class="mb-0">{% if mode == 'edit' %}Edit Ticket {{ ticket.ticket_no }}{% else %}Report an Incident{% endif %}</h4>
-    </div>
-    <div class="card-body">
-        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        {% if mode == 'edit' and attachments %}
-        <div class="mb-3">
-            <label class="form-label fw-semibold">Current photos</label>
-            <div class="d-flex flex-wrap gap-3">
-            {% for a in attachments %}
-                <div class="text-center">
-                    <img src="{{ a.image.url }}" alt="{{ a.file_name }}" class="img-thumbnail" style="height:110px">
-                    <form method="post" action="{% url 'attachment_delete' a.pk %}" class="mt-1"
-                          onsubmit="return confirm('Remove this photo?');">
-                        {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button>
-                    </form>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h1 class="kh-page-title">{% if mode == 'edit' %}Edit Ticket <span class="kh-num">{{ ticket.ticket_no }}</span>{% else %}Report an Incident{% endif %}</h1>
+                <p class="kh-muted small mb-0 mt-1">Provide the location and details so barangay staff can assign the right field team.</p>
+            </div>
+            <div class="card-body p-4">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                {% if mode == 'edit' and attachments %}
+                <div class="mb-4">
+                    <h2 class="kh-section-title mb-2">Current photos</h2>
+                    <div class="d-flex flex-wrap gap-3">
+                    {% for a in attachments %}
+                        <div class="text-center">
+                            <img src="{{ a.image.url }}" alt="Attachment: {{ a.file_name }}" class="kh-thumb" width="147" height="110">
+                            <form method="post" action="{% url 'attachment_delete' a.pk %}" class="mt-2"
+                                  onsubmit="return confirm('Remove this photo?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Remove</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                    </div>
                 </div>
-            {% endfor %}
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}{% include 'tickets/_field.html' %}{% endfor %}
+                    <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save changes{% else %}Submit ticket{% endif %}</button>
+                        <a class="btn btn-outline-secondary" href="{% if mode == 'edit' %}{% url 'ticket_detail' ticket.pk %}{% else %}{% url 'my_tickets' %}{% endif %}">Cancel</a>
+                    </div>
+                </form>
             </div>
         </div>
-        {% endif %}
-        <form method="post" enctype="multipart/form-data" novalidate>
-            {% csrf_token %}
-            {% for field in form %}{% include 'tickets/_field.html' %}{% endfor %}
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save Changes{% else %}Submit Ticket{% endif %}</button>
-                <a class="btn btn-outline-secondary" href="{% if mode == 'edit' %}{% url 'ticket_detail' ticket.pk %}{% else %}{% url 'my_tickets' %}{% endif %}">Cancel</a>
-            </div>
-        </form>
     </div>
 </div>
-</div></div>
 {% endblock %}
