@@ -68,7 +68,8 @@ class AccountHardeningTests(TestCase):
         self.assertContains(r, 'already registered')
 
     def test_login_valid_invalid_and_role_redirect(self):
-        bad = self.client.post(reverse('login'), {'username': 'res_std', 'password': 'wrong'})
+        bad = self.client.post(reverse('login'), {'username': 'res_std', 'password': 'wrong'}, follow=True)
+        self.assertRedirects(bad, reverse('login'))
         self.assertContains(bad, 'Invalid username or password')
 
         ok_res = self.client.post(reverse('login'), {'username': 'res_std', 'password': 'StrongPass#2026'}, follow=True)
