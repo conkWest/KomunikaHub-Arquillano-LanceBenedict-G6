@@ -13,3 +13,8 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+
+# Local presentation slides and demo scripts (kept locally, not committed)
+docs/*-PitchDeck.pdf
+docs/*-PitchDeck*.pptx
+docs/Showcase-Scripts-and-Demo-Guide.md
